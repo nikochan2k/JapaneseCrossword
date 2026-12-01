@@ -38,11 +38,14 @@ export function App() {
 			{screen.name === "menu" && (
 				<>
 					<h1 className="mt-1 text-[1.6rem] font-black tracking-wide text-fg [text-shadow:3px_3px_0_var(--color-accent)]">
-						English Crossword
+						日本語クロスワード
 					</h1>
 					<section className={panel}>
-						<p>英検の級を選んでスタート。ヒントを見て英単語を埋めよう。</p>
-						<div className="my-3 grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2.5">
+						<p>レベルを選んでスタート。ヒントを見てカタカナで埋めよう。</p>
+						<p className="mt-1 text-sm text-muted">
+							小さい「ャ」「ッ」などは大きく「ヤ」「ツ」と書くよ。
+						</p>
+						<div className="my-3 grid grid-cols-2 gap-2.5">
 							{LEVELS.map((level, i) => (
 								<button
 									key={level.id}
@@ -51,7 +54,12 @@ export function App() {
 									disabled={loading}
 									onClick={() => open(level)}
 								>
-									英検{level.name}
+									<span className="flex flex-col items-center">
+										{level.name}
+										<span className="text-xs font-bold text-muted">
+											{level.desc}
+										</span>
+									</span>
 								</button>
 							))}
 						</div>
