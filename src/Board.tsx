@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { cellOf } from "./csv";
-import type { Dir, Entry, Hint, Puzzle } from "./types";
+import type { Dir, Entry, Puzzle } from "./types";
 
 type Props = {
 	puzzle: Puzzle;
@@ -10,8 +10,8 @@ type Props = {
 	dir: Dir;
 	/** 正解で確定した単語 */
 	done: Set<Entry>;
-	/** 単語ごとに使ったヒント */
-	hints: Map<Entry, Hint>;
+	/** 答えを見た単語 */
+	revealed: Set<Entry>;
 	onTap: (row: number, col: number) => void;
 };
 
@@ -21,11 +21,10 @@ type Props = {
  */
 const CELL = "clamp(40px, calc((100vw - 24px) / var(--cols)), 52px)";
 
-/** 正解済みマスの背景。ヒントなし=緑、聞いた=黄、答えを見た=灰色 */
+/** 正解済みマスの背景。自力で解いた=緑、答えを見た=灰色 */
 const DONE_BG = {
-	none: "bg-[#c9f5de]",
-	listen: "bg-[#fff0a8]",
-	answer: "bg-[#e2e0ea] text-muted",
+	solved: "bg-[#c9f5de]",
+	revealed: "bg-[#e2e0ea] text-muted",
 } as const;
 
 export function Board({
@@ -34,7 +33,7 @@ export function Board({
 	sel,
 	dir,
 	done,
-	hints,
+	revealed,
 	onTap,
 }: Props) {
 	const number = new Map<string, number>();
@@ -53,19 +52,18 @@ export function Board({
 				).some((p) => p.row === r && p.col === c)
 			: false;
 	/**
-	 * 正解済みマスの見た目。交差マスは一番ヒントの少ない単語に合わせる
-	 * （ヒントなしで解いた単語は最後まで緑のまま見せたい）
+	 * 正解済みマスの見た目。交差マスは、自力で解いた単語が 1 つでもあれば緑
+	 * （自力で解いた単語は最後まで緑のまま見せたい）
 	 */
 	const doneStyle = (r: number, c: number) => {
-		const rank = { none: 0, listen: 1, answer: 2 } as const;
-		let best: keyof typeof rank | undefined;
+		let best: keyof typeof DONE_BG | undefined;
 		for (const e of done) {
 			const hit = Array.from({ length: e.word.length }, (_, i) =>
 				cellOf(e, i),
 			).some((p) => p.row === r && p.col === c);
 			if (!hit) continue;
-			const h = hints.get(e) ?? "none";
-			if (best === undefined || rank[h] < rank[best]) best = h;
+			if (!revealed.has(e)) return DONE_BG.solved;
+			best = "revealed";
 		}
 		return best && DONE_BG[best];
 	};

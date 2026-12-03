@@ -3,7 +3,7 @@ import { Board } from "./Board";
 import { cellOf } from "./csv";
 import { Keyboard } from "./Keyboard";
 import { toggleMark } from "./kana";
-import type { Dir, Entry, Hint, Puzzle } from "./types";
+import type { Dir, Entry, Puzzle } from "./types";
 import { btnSmall, panel } from "./ui";
 
 type Props = {
@@ -19,18 +19,6 @@ type Pos = { row: number; col: number };
 const cells = (e: Entry): Pos[] =>
 	Array.from({ length: e.word.length }, (_, i) => cellOf(e, i));
 
-const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-
-/** ことばを読み上げる。前の読み上げの後ろに並ぶ */
-const speak = (e: Entry) => {
-	if (!canSpeak) return;
-	// 表記（漢字）を渡すと読み違えることがあるため、読みを渡す
-	const u = new SpeechSynthesisUtterance(e.reading);
-	u.lang = "ja-JP";
-	u.rate = 0.9;
-	speechSynthesis.speak(u);
-};
-
 export function Game({ puzzle, onClear, onQuit, onNext }: Props) {
 	const [letters, setLetters] = useState(() =>
 		puzzle.solution.map((line) => line.map(() => "")),
@@ -38,16 +26,12 @@ export function Game({ puzzle, onClear, onQuit, onNext }: Props) {
 	const first = puzzle.entries[0] as Entry;
 	const [sel, setSel] = useState<Pos>({ row: first.row, col: first.col });
 	const [dir, setDir] = useState<Dir>(first.dir);
-	/** 一度でも答えを見たか聞いたらクリア扱いにしない */
+	/** 一度でも答えを見たらクリア扱いにしない */
 	const [peeked, setPeeked] = useState(false);
 	/** 最後に文字を入れたマス（濁点・半濁点をつける対象） */
 	const [last, setLast] = useState<Pos | null>(null);
-	/** 単語ごとに使ったヒント（答えは聞くより優先） */
-	const [hints, setHints] = useState<Map<Entry, Hint>>(() => new Map());
-	const addHint = (e: Entry, h: Hint) =>
-		setHints((prev) =>
-			prev.get(e) === "answer" ? prev : new Map(prev).set(e, h),
-		);
+	/** 答えを見た単語 */
+	const [revealed, setRevealed] = useState<Set<Entry>>(() => new Set());
 
 	const entryAt = (p: Pos, d: Dir) =>
 		puzzle.entries.find(
@@ -67,13 +51,6 @@ export function Game({ puzzle, onClear, onQuit, onNext }: Props) {
 	);
 	const cleared = done.size === puzzle.entries.length;
 
-	// 新しく正解した単語を読み上げる（交差で2語同時に揃えば順に読む）
-	const prevDone = useRef(done);
-	useEffect(() => {
-		for (const e of done) if (!prevDone.current.has(e)) speak(e);
-		prevDone.current = done;
-	}, [done]);
-
 	// 親が毎回新しい関数を渡しても effect が再実行されないよう ref に逃がす
 	const onClearRef = useRef(onClear);
 	onClearRef.current = onClear;
@@ -82,23 +59,11 @@ export function Game({ puzzle, onClear, onQuit, onNext }: Props) {
 		if (cleared && !peeked) onClearRef.current(puzzle.id);
 	}, [cleared, peeked, puzzle.id]);
 
-	/** 選択中のことばを読み上げる（答えを見たのと同じ扱い） */
-	const listen = () => {
-		if (!active || !canSpeak) return;
-		// 正解済みの単語を聞き直すのはヒント扱いにしない
-		if (!done.has(active)) {
-			addHint(active, "listen");
-			setPeeked(true);
-		}
-		speechSynthesis.cancel();
-		speak(active);
-	};
-
 	/** 選択中の単語だけ正解を入れる */
 	const reveal = () => {
 		if (!active) return;
 		setPeeked(true);
-		addHint(active, "answer");
+		setRevealed((prev) => new Set(prev).add(active));
 		const list = cells(active);
 		setLetters((prev) =>
 			prev.map((line, r) =>
@@ -206,14 +171,6 @@ export function Game({ puzzle, onClear, onQuit, onNext }: Props) {
 					<button
 						type="button"
 						className={btnSmall}
-						onClick={listen}
-						disabled={!canSpeak || !active}
-					>
-						🔊 聞く
-					</button>
-					<button
-						type="button"
-						className={btnSmall}
 						onClick={reveal}
 						disabled={cleared || !active || done.has(active)}
 					>
@@ -228,7 +185,7 @@ export function Game({ puzzle, onClear, onQuit, onNext }: Props) {
 				sel={sel}
 				dir={dir}
 				done={done}
-				hints={hints}
+				revealed={revealed}
 				onTap={tap}
 			/>
 
