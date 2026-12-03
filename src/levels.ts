@@ -5,29 +5,29 @@ import type { Level } from "./types";
 // パスはバンドラが静的に解決できるよう、レベルごとに文字列リテラルで書く
 export const LEVELS: Level[] = [
 	{
-		id: "easy",
-		name: "やさしい",
-		desc: "身近なことば",
+		id: "chugaku",
+		name: "中学受験",
+		desc: "小学校の範囲",
 		load: () =>
-			import("./data/easy.csv", { with: { type: "text" } }).then(
+			import("./data/chugaku.csv", { with: { type: "text" } }).then(
 				(m) => m.default,
 			),
 	},
 	{
-		id: "normal",
-		name: "ふつう",
-		desc: "大人の一般常識",
+		id: "koko",
+		name: "高校受験",
+		desc: "中学校の範囲",
 		load: () =>
-			import("./data/normal.csv", { with: { type: "text" } }).then(
+			import("./data/koko.csv", { with: { type: "text" } }).then(
 				(m) => m.default,
 			),
 	},
 	{
-		id: "hard",
-		name: "むずかしい",
-		desc: "四字熟語・慣用句・時事",
+		id: "daigaku",
+		name: "大学受験",
+		desc: "高校の範囲",
 		load: () =>
-			import("./data/hard.csv", { with: { type: "text" } }).then(
+			import("./data/daigaku.csv", { with: { type: "text" } }).then(
 				(m) => m.default,
 			),
 	},
